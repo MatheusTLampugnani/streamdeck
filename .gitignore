@@ -1,0 +1,5 @@
+node_modules/
+backend/discord-token.json
+backend/integrations.json
+.env
+*.log

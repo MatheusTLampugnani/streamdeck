@@ -1,0 +1,27 @@
+{
+  "cols": 3,
+  "rows": 2,
+  "buttons": {
+    "0": {
+      "label": "desmutar/mutar",
+      "icon": "mic",
+      "color": "#6366f1",
+      "action": "DISCORD_MUTE",
+      "payload": ""
+    },
+    "1": {
+      "label": "ativar/desativar audio",
+      "icon": "headphones",
+      "color": "#6366f1",
+      "action": "DISCORD_DEAF",
+      "payload": ""
+    },
+    "2": {
+      "label": "Pausar Musica",
+      "icon": "play",
+      "color": "#00ff11",
+      "action": "MEDIA",
+      "payload": ""
+    }
+  }
+}

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#0d0e11" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="stylesheet" href="/style.css" />
+    <title>Stream Deck</title>
+</head>
+
+<body>
+
+    <main class="deck-chassis">
+        <header class="deck-header">
+            <div class="brand-mark">
+                <span id="statusDot" class="status-led"></span>
+                <span class="brand-title">STREAM DECK</span>
+                <span id="discordBadge" style="font-size:10px; color:#8e929f; margin-left:6px;"></span>
+            </div>
+
+            <div class="header-actions">
+                <div id="gridControls" class="grid-controls">
+                    <label>Colunas
+                        <select id="colsSelect">
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5" selected>5</option>
+                            <option value="6">6</option>
+                            <option value="7">7</option>
+                            <option value="8">8</option>
+                        </select>
+                    </label>
+                    <label>Linhas
+                        <select id="rowsSelect">
+                            <option value="2">2</option>
+                            <option value="3" selected>3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                        </select>
+                    </label>
+                </div>
+
+                <button id="toggleEditBtn" class="btn-header">Configurar</button>
+            </div>
+        </header>
+
+        <section id="deckGrid" class="deck-well"></section>
+    </main>
+
+    <div id="editModal" class="modal-backdrop">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2>Tecla #<span id="modalSlotLabel"></span></h2>
+                <button id="closeModalBtn" class="btn-close">✕</button>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-row-2">
+                    <div class="field">
+                        <label>Rótulo</label>
+                        <input id="btnLabel" type="text" placeholder="Ex: Mic Discord" />
+                    </div>
+                    <div class="field">
+                        <label>Cor do LED</label>
+                        <input id="btnColor" type="color" value="#6366f1" />
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>Ícone (selecione abaixo ou digite um caractere/emoji)</label>
+                    <input id="btnIcon" type="text" placeholder="mic" />
+                    <div id="iconPicker" class="icon-picker"></div>
+                </div>
+
+                <div class="form-row-2">
+                    <div class="field">
+                        <label>Ação</label>
+                        <select id="btnAction">
+                            <option value="DISCORD_MUTE">Discord: Mutar / Desmutar Mic (Direto)</option>
+                            <option value="DISCORD_DEAF">Discord: Mutar / Desmutar Áudio (Direto)</option>
+                            <option value="MEDIA">Mídia: Play / Pause / Pular / Volume</option>
+                            <option value="OBS_SCENE">OBS: Trocar Cena (Direto)</option>
+                            <option value="OBS_RECORD">OBS: Iniciar / Parar Gravação</option>
+                            <option value="SHORTCUT">Atalho de Teclado (F13..F20 / Teclas)</option>
+                            <option value="OPEN_APP">Abrir App / URL</option>
+                            <option value="TEXT">Digitar Texto</option>
+                        </select>
+                    </div>
+                    <div class="field" id="payloadField">
+                        <label id="payloadLabel">Comando</label>
+                        <input id="btnPayload" type="text" placeholder="" />
+                    </div>
+                </div>
+
+                <p id="actionHint" class="hint"></p>
+            </div>
+
+            <div class="modal-footer">
+                <button id="deleteBtn" class="btn-danger">Limpar Tecla</button>
+                <div class="footer-right">
+                    <button id="cancelModalBtn" class="btn-secondary">Cancelar</button>
+                    <button id="saveBtn" class="btn-primary">Salvar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/icons.js"></script>
+    <script src="/app.js"></script>
+</body>
+
+</html>
