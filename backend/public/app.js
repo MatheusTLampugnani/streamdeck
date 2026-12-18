@@ -11,6 +11,7 @@ let liveState = {
 let editMode = false;
 let editingIndex = null;
 let ws = null;
+let activeHoldCleanup = null;
 
 const deckGrid = document.getElementById('deckGrid');
 const toggleEditBtn = document.getElementById('toggleEditBtn');
@@ -98,9 +99,6 @@ function hexToRgba(hex, alpha) {
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
-function updateHeaderStatus() {
-    discordBadge.textContent = liveState.discordConnected ? '• Discord RPC' : '';
-}
 
 function connectWS() {
     const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -166,9 +164,71 @@ function resolveVisualState(btnData) {
     return { color, icon, label };
 }
 
+function sendExecute(btnData, hapticMs = 20) {
+    if (hapticMs && navigator.vibrate) navigator.vibrate(hapticMs);
+    if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({
+            type: 'EXECUTE',
+            action: btnData.action,
+            payload: btnData.payload
+        }));
+    }
+}
+
+function isHoldRepeatable(btnData) {
+    return btnData?.action === 'MEDIA' && (btnData.payload === 'AudioVolUp' || btnData.payload === 'AudioVolDown');
+}
+
+function stopActiveHold() {
+    if (activeHoldCleanup) {
+        activeHoldCleanup();
+        activeHoldCleanup = null;
+    }
+}
+
+window.addEventListener('blur', stopActiveHold);
+
+function getEffectiveGridDimensions() {
+    let cols = config.cols;
+    let rows = config.rows;
+
+    const isPortraitPhone = window.innerWidth <= 600 && window.innerHeight > window.innerWidth;
+    if (isPortraitPhone && cols > rows) {
+        [cols, rows] = [rows, cols];
+    }
+
+    const availableWidth = deckGrid.clientWidth || window.innerWidth - 32;
+    const minColWidth = window.innerWidth <= 768 ? 78 : 96;
+    const maxColsThatFit = Math.max(2, Math.floor(availableWidth / minColWidth));
+    cols = Math.min(cols, maxColsThatFit);
+
+    return { cols, rows };
+}
+
+function updateKeySizing() {
+    const sampleKey = deckGrid.querySelector('.deck-key, .deck-key-empty');
+    if (!sampleKey) return;
+    const rect = sampleKey.getBoundingClientRect();
+    const minSide = Math.min(rect.width, rect.height);
+    if (minSide <= 0) return;
+
+    const iconSize = Math.round(Math.max(20, Math.min(44, minSide * 0.34)));
+    const fontSize = Math.round(Math.max(10, Math.min(14, minSide * 0.135)));
+    deckGrid.style.setProperty('--key-icon-size', `${iconSize}px`);
+    deckGrid.style.setProperty('--key-font-size', `${fontSize}px`);
+}
+
+let resizeRaf = null;
+window.addEventListener('resize', () => {
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(() => renderGrid());
+});
+
 function renderGrid() {
-    deckGrid.style.gridTemplateColumns = `repeat(${config.cols}, minmax(0, 1fr))`;
-    deckGrid.style.gridTemplateRows = `repeat(${config.rows}, minmax(0, 1fr))`;
+    stopActiveHold();
+    const { cols } = getEffectiveGridDimensions();
+    deckGrid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+    deckGrid.style.gridTemplateRows = '';
     deckGrid.innerHTML = '';
 
     const totalSlots = config.cols * config.rows;
@@ -176,6 +236,7 @@ function renderGrid() {
     for (let i = 0; i < totalSlots; i++) {
         const btnData = config.buttons[String(i)];
         const keyEl = document.createElement('button');
+        keyEl.type = 'button';
 
         if (btnData) {
             const visual = resolveVisualState(btnData);
@@ -194,23 +255,50 @@ function renderGrid() {
             keyEl.textContent = editMode ? '+' : '';
         }
 
-        keyEl.onclick = () => {
-            if (editMode) {
-                openModal(i);
-            } else if (btnData) {
-                if (navigator.vibrate) navigator.vibrate(25);
-                if (ws && ws.readyState === WebSocket.OPEN) {
-                    ws.send(JSON.stringify({
-                        type: 'EXECUTE',
-                        action: btnData.action,
-                        payload: btnData.payload
-                    }));
+        if (editMode) {
+            keyEl.onclick = () => openModal(i);
+        } else if (btnData) {
+            keyEl.addEventListener('contextmenu', (e) => e.preventDefault());
+            keyEl.addEventListener('pointerdown', (e) => {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                e.preventDefault();
+                stopActiveHold();
+
+                keyEl.classList.add('pressed');
+                sendExecute(btnData, 20);
+
+                let holdTimer = null;
+                let repeatInterval = null;
+
+                if (isHoldRepeatable(btnData)) {
+                    holdTimer = setTimeout(() => {
+                        keyEl.classList.add('holding');
+                        sendExecute(btnData, 8);
+                        repeatInterval = setInterval(() => sendExecute(btnData, 8), 95);
+                    }, 280);
                 }
-            }
-        };
+
+                const cleanup = () => {
+                    clearTimeout(holdTimer);
+                    clearInterval(repeatInterval);
+                    keyEl.classList.remove('pressed', 'holding');
+                    keyEl.removeEventListener('pointerup', cleanup);
+                    keyEl.removeEventListener('pointercancel', cleanup);
+                    keyEl.removeEventListener('pointerleave', cleanup);
+                    if (activeHoldCleanup === cleanup) activeHoldCleanup = null;
+                };
+
+                activeHoldCleanup = cleanup;
+                keyEl.addEventListener('pointerup', cleanup);
+                keyEl.addEventListener('pointercancel', cleanup);
+                keyEl.addEventListener('pointerleave', cleanup);
+            });
+        }
 
         deckGrid.appendChild(keyEl);
     }
+
+    requestAnimationFrame(updateKeySizing);
 }
 
 Object.keys(ICONS).forEach((name) => {
@@ -300,6 +388,7 @@ async function keepAwake() {
 
 document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') keepAwake();
+    else stopActiveHold();
 });
 
 fetchConfig();

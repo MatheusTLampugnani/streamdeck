@@ -1,5 +1,5 @@
 {
-  "cols": 3,
+  "cols": 4,
   "rows": 2,
   "buttons": {
     "0": {
@@ -17,11 +17,39 @@
       "payload": ""
     },
     "2": {
-      "label": "Pausar Musica",
+      "label": "Play / Pause",
       "icon": "play",
-      "color": "#00ff11",
+      "color": "#1DB954",
       "action": "MEDIA",
-      "payload": ""
+      "payload": "AudioPlay"
+    },
+    "3": {
+      "label": "Próxima",
+      "icon": "skip-forward",
+      "color": "#1DB954",
+      "action": "MEDIA",
+      "payload": "AudioNext"
+    },
+    "4": {
+      "label": "Vol -",
+      "icon": "volume-1",
+      "color": "#6366f1",
+      "action": "MEDIA",
+      "payload": "AudioVolDown"
+    },
+    "5": {
+      "label": "Vol +",
+      "icon": "volume-2",
+      "color": "#6366f1",
+      "action": "MEDIA",
+      "payload": "AudioVolUp"
+    },
+    "6": {
+      "label": "Mutar PC",
+      "icon": "volume-x",
+      "color": "#ef4444",
+      "action": "MEDIA",
+      "payload": "AudioMute"
     }
   }
 }
